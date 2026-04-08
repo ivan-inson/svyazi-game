@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Связи — игра на ассоциации</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f9f7f4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+      color: #1a1a1a;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: #555;
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    #puzzle-number {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 2px;
+    }
+
+    .mistakes-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      color: #555;
+    }
+
+    .mistake-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ddd;
+      transition: background 0.3s;
+    }
+
+    .mistake-dot.active {
+      background: #333;
+    }
+
+    .guess-history-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #guess-history-dots {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .guess-row {
+      display: flex;
+      gap: 8px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .guess-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+    }
+
+    .guess-dot-0 { background: #f9df6d; }
+    .guess-dot-1 { background: #a0c35a; }
+    .guess-dot-2 { background: #b0c4ef; }
+    .guess-dot-3 { background: #ba81c5; }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 480px;
+      margin-bottom: 16px;
+    }
+
+    .word-card {
+      background: #e8e6e1;
+      border: none;
+      border-radius: 10px;
+      padding: 0;
+      height: 64px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.2;
+      padding: 8px 4px;
+    }
+
+    .word-card:hover {
+      background: #d5d3ce;
+    }
+
+    .word-card.selected {
+      background: #5a5755;
+      color: #fff;
+      transform: scale(1.04);
+    }
+
+    .word-card.shake {
+      animation: shake 0.4s ease;
+    }
+
+    .word-card.bounce {
+      animation: bounce 0.5s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .solved-row {
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      animation: fadeIn 0.4s ease;
+      grid-column: span 4;
+      min-height: 64px;
+    }
+
+    .solved-row .category-name {
+      font-weight: 800;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .solved-row .category-words {
+      font-size: 0.8rem;
+      opacity: 0.85;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .level-0 { background: #f9df6d; color: #1a1a1a; }
+    .level-1 { background: #a0c35a; color: #1a1a1a; }
+    .level-2 { background: #b0c4ef; color: #1a1a1a; }
+    .level-3 { background: #ba81c5; color: #fff; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: 30px;
+      border: 2px solid #333;
+      background: transparent;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .btn:hover {
+      background: #333;
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: #333;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #555;
+      border-color: #555;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary:disabled:hover {
+      background: #333;
+      border-color: #333;
+    }
+
+    #message {
+      min-height: 28px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 8px;
+      transition: opacity 0.3s;
+    }
+
+    #end-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+      max-width: 480px;
+      width: 100%;
+      animation: fadeIn 0.5s ease;
+    }
+
+    #end-screen h2 {
+      font-size: 1.8rem;
+      font-weight: 800;
+    }
+
+    #end-screen p {
+      color: #555;
+      font-size: 1rem;
+    }
+
+    .share-result {
+      display: none;
+    }
+
+    .answers-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .answers-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #888;
+      margin-bottom: 2px;
+    }
+
+    .answer-row {
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .answer-row .category-name {
+      font-weight: 800;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .answer-row .category-words {
+      font-size: 0.8rem;
+      opacity: 0.85;
+    }
+
+    #how-to {
+      background: #f0ede8;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.82rem;
+      color: #666;
+      max-width: 480px;
+      width: 100%;
+      line-height: 1.6;
+      margin-top: 4px;
+    }
+
+    #how-to strong {
+      color: #333;
+    }
+
+    .already-guessed-msg {
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Связи</h1>
+  <p>Найди четыре группы по четыре слова</p>
+  <div id="puzzle-number">Загадка #1</div>
+</header>
+
+<div class="mistakes-bar">
+  <span>Осталось попыток:</span>
+  <div class="mistake-dot active" id="dot-0"></div>
+  <div class="mistake-dot active" id="dot-1"></div>
+  <div class="mistake-dot active" id="dot-2"></div>
+  <div class="mistake-dot active" id="dot-3"></div>
+</div>
+
+<div id="message"></div>
+
+<div id="grid"></div>
+
+<div class="controls" id="controls">
+  <button class="btn" onclick="shuffle()">Перемешать</button>
+  <button class="btn" onclick="deselectAll()">Сбросить</button>
+  <button class="btn btn-primary" id="submit-btn" onclick="submitGuess()" disabled>Проверить</button>
+</div>
+
+<div id="end-screen">
+  <h2 id="end-title"></h2>
+  <p id="end-subtitle"></p>
+  <div class="share-result" id="share-grid"></div>
+  <button class="btn btn-primary" style="max-width:200px" onclick="copyResult()">Скопировать результат</button>
+
+  <div class="answers-section" id="answers-section">
+    <div class="answers-title">Все ответы</div>
+  </div>
+
+  <div class="guess-history-section" id="guess-history-section">
+    <div class="answers-title">Мои ходы</div>
+    <div id="guess-history-dots"></div>
+  </div>
+</div>
+
+<div id="how-to">
+  <strong>Как играть:</strong> выбери 4 слова, которые объединяет одна тема, и нажми «Проверить».
+  У тебя 4 попытки. Цвета показывают сложность: 🟡 легко → 🟢 → 🔵 → 🟣 сложно.
+</div>
+
+<script>
+  // ─── ДАННЫЕ ЗАГАДОК ─────────────────────────────────────────────────────────
+  const PUZZLES = [
+    {
+      number: 1,
+      categories: [
+        {
+          name: "Виды спорта с мячом",
+          words: ["ФУТБОЛ", "ТЕННИС", "ВОЛЕЙБОЛ", "ГОЛЬФ"],
+          level: 0
+        },
+        {
+          name: "Столицы стран",
+          words: ["ТОКИО", "БЕРЛИН", "ЛИМА", "КАИР"],
+          level: 1
+        },
+        {
+          name: "Части тела + «боль»",
+          words: ["ГОЛОВА", "ЖИВОТ", "СПИНА", "ЗУБОТНАЯ"],
+          level: 2
+        },
+        {
+          name: "Слова с двойным смыслом: еда и не только",
+          words: ["ГРУША", "КОЧАН", "ПУПОК", "УШКО"],
+          level: 3
+        }
+      ]
+    }
+  ];
+
+  // ─── СОСТОЯНИЕ ИГРЫ ──────────────────────────────────────────────────────────
+  let puzzle = PUZZLES[0];
+  let allWords = [];
+  let selectedWords = [];
+  let solvedCategories = [];
+  let mistakes = 0;
+  let guessHistory = []; // каждый элемент: массив из 4 уровней [{word, level}, ...]
+  const MAX_MISTAKES = 4;
+  let wordLevelMap = {}; // слово -> уровень
+
+  const LEVEL_EMOJI = ["🟡", "🟢", "🔵", "🟣"];
+
+  function init() {
+    allWords = puzzle.categories.flatMap(c => c.words.map(w => ({ word: w, level: c.level })));
+    wordLevelMap = {};
+    allWords.forEach(item => { wordLevelMap[item.word] = item.level; });
+    shuffleArray(allWords);
+    renderGrid();
+    document.getElementById("puzzle-number").textContent = `Загадка #${puzzle.number}`;
+  }
+
+  function renderGuessHistory() {
+    const container = document.getElementById("guess-history-dots");
+    container.style.display = "flex";
+    container.style.flexDirection = "column";
+    container.style.gap = "6px";
+    container.innerHTML = "";
+    guessHistory.forEach(guess => {
+      const row = document.createElement("div");
+      row.className = "guess-row";
+      guess.forEach(item => {
+        const dot = document.createElement("div");
+        dot.className = `guess-dot guess-dot-${item.level}`;
+        row.appendChild(dot);
+      });
+      container.appendChild(row);
+    });
+  }
+
+  // ─── ОТРИСОВКА ───────────────────────────────────────────────────────────────
+  function renderGrid() {
+    const grid = document.getElementById("grid");
+    grid.innerHTML = "";
+
+    // Отрисовать решённые ряды сверху
+    solvedCategories.forEach(cat => {
+      const row = document.createElement("div");
+      row.className = `solved-row level-${cat.level}`;
+      row.innerHTML = `
+        <div class="category-name">${cat.name}</div>
+        <div class="category-words">${cat.words.join(", ")}</div>
+      `;
+      grid.appendChild(row);
+    });
+
+    // Отрисовать оставшиеся слова
+    allWords.forEach(item => {
+      const card = document.createElement("button");
+      card.className = "word-card";
+      card.textContent = item.word;
+      card.dataset.word = item.word;
+      if (selectedWords.includes(item.word)) card.classList.add("selected");
+      card.addEventListener("click", () => toggleWord(item.word, card));
+      grid.appendChild(card);
+    });
+
+    updateSubmitBtn();
+  }
+
+  function toggleWord(word, card) {
+    if (selectedWords.includes(word)) {
+      selectedWords = selectedWords.filter(w => w !== word);
+      card.classList.remove("selected");
+    } else {
+      if (selectedWords.length >= 4) return;
+      selectedWords.push(word);
+      card.classList.add("selected");
+    }
+    updateSubmitBtn();
+  }
+
+  function updateSubmitBtn() {
+    document.getElementById("submit-btn").disabled = selectedWords.length !== 4;
+  }
+
+  // ─── ИГРОВАЯ ЛОГИКА ──────────────────────────────────────────────────────────
+  function submitGuess() {
+    if (selectedWords.length !== 4) return;
+
+    // Найти категорию, которой соответствуют слова
+    const matchedCategory = puzzle.categories.find(cat =>
+      !solvedCategories.includes(cat) &&
+      selectedWords.every(w => cat.words.includes(w))
+    );
+
+    guessHistory.push(selectedWords.map(w => ({ word: w, level: wordLevelMap[w] ?? 0 })));
+
+    if (matchedCategory) {
+      handleCorrect(matchedCategory);
+    } else {
+      handleWrong();
+    }
+  }
+
+  function handleCorrect(cat) {
+    solvedCategories.push(cat);
+    allWords = allWords.filter(item => !cat.words.includes(item.word));
+    selectedWords = [];
+    showMessage("Верно! 🎉", "green");
+    renderGrid();
+
+    // Анимация bounce на решённых карточках
+    setTimeout(() => {
+      if (allWords.length === 0) endGame(true);
+    }, 400);
+  }
+
+  function handleWrong() {
+    mistakes++;
+    document.getElementById(`dot-${4 - mistakes}`).classList.remove("active");
+
+    // Проверить: одна ошибка — почти правильно?
+    const almostCategory = puzzle.categories.find(cat =>
+      !solvedCategories.includes(cat) &&
+      selectedWords.filter(w => cat.words.includes(w)).length === 3
+    );
+
+    if (almostCategory) {
+      showMessage("Почти! Одно слово лишнее 🤔");
+    } else {
+      showMessage("Не то — попробуй ещё раз");
+    }
+
+    // Анимация shake
+    selectedWords.forEach(word => {
+      const card = document.querySelector(`[data-word="${word}"]`);
+      if (card) {
+        card.classList.add("shake");
+        setTimeout(() => card.classList.remove("shake"), 500);
+      }
+    });
+
+    selectedWords = [];
+    updateSubmitBtn();
+
+    // Снять selected со всех карточек
+    document.querySelectorAll(".word-card.selected").forEach(c => c.classList.remove("selected"));
+
+    if (mistakes >= MAX_MISTAKES) {
+      setTimeout(() => endGame(false), 600);
+    }
+  }
+
+  // ─── КОНЕЦ ИГРЫ ──────────────────────────────────────────────────────────────
+  function endGame(won) {
+    document.getElementById("grid").style.display = "none";
+    document.getElementById("controls").style.display = "none";
+    document.getElementById("message").style.display = "none";
+
+    const endScreen = document.getElementById("end-screen");
+    endScreen.style.display = "flex";
+
+    document.getElementById("end-title").textContent = won ? "Отлично! 🎉" : "В следующий раз!";
+    document.getElementById("end-subtitle").textContent = won
+      ? `Угадал все группы с ${mistakes} ${mistakeWord(mistakes)}!`
+      : "Ты использовал все попытки.";
+
+    // Строим результат для шеринга
+    let shareText = `Связи #${puzzle.number}\n`;
+    guessHistory.forEach(guess => {
+      shareText += guess.map(item => LEVEL_EMOJI[item.level]).join("") + "\n";
+    });
+
+    document.getElementById("share-grid").textContent = shareText.trim();
+    window._shareText = shareText.trim();
+
+    // Показать все ответы
+    const answersSection = document.getElementById("answers-section");
+    // Оставить только заголовок
+    answersSection.innerHTML = `<div class="answers-title">Все ответы</div>`;
+
+    // Сначала показать решённые в правильном порядке, потом нерешённые
+    const allCats = [...puzzle.categories].sort((a, b) => a.level - b.level);
+    allCats.forEach(cat => {
+      const isSolved = solvedCategories.includes(cat);
+      const row = document.createElement("div");
+      row.className = `answer-row level-${cat.level}`;
+      row.style.opacity = isSolved ? "1" : "0.7";
+      row.innerHTML = `
+        <div class="category-name">${isSolved ? "✓ " : ""}${cat.name}</div>
+        <div class="category-words">${cat.words.join(", ")}</div>
+      `;
+      answersSection.appendChild(row);
+    });
+
+    renderGuessHistory();
+  }
+
+  function copyResult() {
+    navigator.clipboard.writeText(window._shareText || "").then(() => {
+      showMessage("Скопировано! ✅");
+    });
+  }
+
+  // ─── ВСПОМОГАТЕЛЬНЫЕ ─────────────────────────────────────────────────────────
+  function shuffle() {
+    shuffleArray(allWords);
+    selectedWords = [];
+    renderGrid();
+  }
+
+  function deselectAll() {
+    selectedWords = [];
+    document.querySelectorAll(".word-card.selected").forEach(c => c.classList.remove("selected"));
+    updateSubmitBtn();
+  }
+
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+
+  function showMessage(text, color) {
+    const el = document.getElementById("message");
+    el.textContent = text;
+    el.style.color = color === "green" ? "#2d7a2d" : "#333";
+    setTimeout(() => { el.textContent = ""; }, 2500);
+  }
+
+  function mistakeWord(n) {
+    if (n === 0) return "ошибок";
+    if (n === 1) return "ошибкой";
+    if (n < 5) return "ошибками";
+    return "ошибок";
+  }
+
+  // ─── СТАРТ ───────────────────────────────────────────────────────────────────
+  init();
+</script>
+</body>
+</html>
